@@ -1,0 +1,20 @@
+{
+  "name": "kuyruk-lab",
+  "interface": {
+    "displayName": "Kuyruk"
+  },
+  "plugins": [
+    {
+      "name": "kuyruk-yerel",
+      "source": {
+        "source": "local",
+        "path": "./plugins/kuyruk-yerel"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

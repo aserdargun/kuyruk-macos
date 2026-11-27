@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "kuyruk-yerel": {
+      "type": "stdio",
+      "command": "/usr/bin/python3",
+      "args": [
+        "${PLUGIN_ROOT}/bridge.py"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

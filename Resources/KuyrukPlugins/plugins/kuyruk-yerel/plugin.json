@@ -1,0 +1,15 @@
+{
+  "name": "kuyruk-yerel",
+  "version": "1.2.0",
+  "description": "CachyOS ve mac-lab SSD’lerindeki modelleri listele ve seçilen modelde bir metin görevi çalıştır.",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Kuyruk Yerel Modeller",
+        "shortDescription": "Tailscale üzerinden yerel model seç ve çalıştır.",
+        "category": "Productivity"
+      }
+    }
+  }
+}
