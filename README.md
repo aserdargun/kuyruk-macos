@@ -91,6 +91,24 @@ Görev verileri `~/Library/Application Support/Sira/queue.json` dosyasında bulu
 
 Bu sürümdeki masaüstü bağlantısı ChatGPT Desktop içindir. Claude Desktop sonraki sürümler için planlanmıştır. Gönderim ve proje keşfi, Swift projesindeki `DesktopSending` arayüzü üzerinden sağlanır.
 
+## Uygulamayı güncelleme
+
+**Kuyruk → Güncellemeleri denetle…** veya **Limitler ve bağlantı → Güncellemeler** üzerinden kurulu sürümü ve son denetimi görebilirsin. Otomatik indirme başlangıçta açıktır. Kuyruk açılışta ve çalışırken dört saatte bir özel `aserdargun/kuyruk-macos` deposunun `updates` dalını okur. Bu Mac’te hesabın GitHub CLI, macOS Git kimlik bilgileri veya doğrulanmış GitHub SSH bağlantısıyla depoyu okuyabilmelidir.
+
+Daha yüksek derleme numarası yayımlandığında Kuyruk paketi indirir. İndirdiği dosyanın SHA-256 özetini, paket içindeki uygulamanın imzasını, kimliğini ve sürümünü denetler. **Sürüm numarasını taşıyan yükleme düğmesi** macOS Yükleyici’yi açar. Görev sürerken düğme bekler. Görevlerin ve laboratuvar ayarların kullanıcı hesabının Uygulama Desteği klasöründe saklanır.
+
+### Yeni sürüm yayımlama
+
+`main` dalına yeni sürüm numarasıyla gönderilen `Resources/Info.plist` değişikliği, GitHub Actions üzerinde Apple Silicon derlemesini başlatır. Testler ve gerçek kurulum paketinin indirme kontrolü geçince `updates` dalı ile GitHub sürümü yayımlanır. Yerel Mac’ten elle yayım için de aşağıdaki komut kullanılabilir.
+
+`Resources/Info.plist` içindeki sürümü ve artan `CFBundleVersion` değerini güncelle. Testleri çalıştırıp kaynak değişikliklerini `main` dalına commit et. Apple Silicon Mac’te şu komut kurulum paketini oluşturur ve kaynak koduyla güncelleme kanalını birlikte yayımlar.
+
+```bash
+python3 scripts/release.py dist/update --push
+```
+
+`--push` seçeneğini çıkarırsan yayın yerel `updates` dalında hazırlanır. Aynı kaynak commit’i için hazırlanan paket sonraki çalıştırmada yeniden kullanılır. Kanalın iki dosyası `latest.json` ve `Kuyruk.pkg` olarak yayımlanır.
+
 ## Kaynaktan derleme
 
 Xcode araçları kurulu bir Mac’te, bu dosyanın bulunduğu klasörde çalıştır.
@@ -98,6 +116,7 @@ Xcode araçları kurulu bir Mac’te, bu dosyanın bulunduğu klasörde çalış
 ```sh
 swift test
 python3 -m unittest discover -s Tests/LabTests
+python3 -m unittest discover -s Tests/UpdateTests
 ./scripts/build-app.sh
 ```
 

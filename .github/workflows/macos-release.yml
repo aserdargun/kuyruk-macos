@@ -1,0 +1,62 @@
+name: macOS sürümünü yayımla
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [Resources/Info.plist]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kuyruk-macos-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - name: Testleri çalıştır
+        run: |
+          swift test
+          python3 -B -m unittest discover -s Tests/LabTests
+          python3 -B -m unittest discover -s Tests/UpdateTests
+      - name: Kurulum paketini hazırla
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/release.py "$RUNNER_TEMP/kuyruk-release"
+      - name: Gerçek paketin indirilmesini ve doğrulanmasını sına
+        run: |
+          set -eu
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="url.file://$GITHUB_WORKSPACE.insteadOf"
+          export GIT_CONFIG_VALUE_0="https://github.com/aserdargun/kuyruk-macos.git"
+          export GIT_ALLOW_PROTOCOL=file
+          build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Resources/Info.plist)
+          previous=$((build - 1))
+          cache="$RUNNER_TEMP/kuyruk-client"
+          for mode in check verify; do
+            python3 -B Resources/update.py "$mode" "$cache" "$previous" | python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["status"]=="ready",r'
+          done
+          python3 -B Resources/update.py check "$cache" "$build" | python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["status"]=="current",r'
+      - name: Güncelleme kanalını ve kurucuyu yayımla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          upstream=$(git ls-remote origin refs/heads/main | cut -f1)
+          test "$upstream" = "$GITHUB_SHA"
+          git push origin refs/heads/updates:refs/heads/updates
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)
+          package="$RUNNER_TEMP/kuyruk-release/Kuyruk-$version.pkg"
+          cp "$RUNNER_TEMP/kuyruk-release/Kuyruk.pkg" "$package"
+          if ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "v$version" "$package" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Kuyruk $version" --notes "Apple Silicon için macOS kurulum paketi. Kuyruk bu sürümü özel güncelleme kanalından da alabilir."
+          fi

@@ -3,6 +3,7 @@ import ServiceManagement
 import KuyrukCore
 
 struct ConnectionView: View {
+    @Environment(AppUpdates.self) private var updates
     let model: AppModel
     @State private var clockFor: Destination?
     @State private var testMode = Destination.work
@@ -69,6 +70,7 @@ struct ConnectionView: View {
                     Text("Pencereyi kapattığında kuyruk menü çubuğunda çalışır. Uykuda geçen bir yenilenme saati, Mac uyanıp kilidi açıldığında işlenir.")
                         .font(.caption).foregroundStyle(.secondary)
                 }.panel()
+                UpdateControls(updates: updates, sending: model.busy).panel()
             }.padding(22)
         }.sheet(item: $clockFor) { mode in ResetEditor(model: model, mode: mode) }
     }

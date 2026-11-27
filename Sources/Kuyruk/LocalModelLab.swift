@@ -53,7 +53,7 @@ enum LabProcess {
             .deletingLastPathComponent().appendingPathComponent("Resources").appendingPathComponent(path)
     }
 
-    static func run(_ executable: URL, _ args: [String], input: Data? = nil, mergeErrors: Bool = false) throws -> (Int32, Data) {
+    static func run(_ executable: URL, _ args: [String], input: Data? = nil, mergeErrors: Bool = false, timeoutSeconds: Int? = nil) throws -> (Int32, Data) {
         let process = Process(), output = Pipe(), writer = Pipe()
         process.executableURL = executable
         process.arguments = args
@@ -62,7 +62,7 @@ enum LabProcess {
         process.standardError = mergeErrors ? output as Any : FileHandle.nullDevice as Any
         try process.run()
         let timeout = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
-        timeout.schedule(deadline: .now() + (input == nil ? 90 : 925))
+        timeout.schedule(deadline: .now() + .seconds(timeoutSeconds ?? (input == nil ? 90 : 925)))
         timeout.setEventHandler { if process.isRunning { process.terminate() } }
         timeout.resume()
         defer { timeout.cancel() }

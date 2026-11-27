@@ -7,6 +7,7 @@ import KuyrukCore
 @MainActor
 struct KuyrukApp: App {
     @State private var model: AppModel
+    @State private var updates = AppUpdates()
     @NSApplicationDelegateAdaptor(Lifetime.self) private var delegate
     init() {
         // A disappearing child pipe (for example a signed-out CLI) is a recoverable write error.
@@ -17,14 +18,24 @@ struct KuyrukApp: App {
     }
     var body: some Scene {
         Window("Kuyruk", id: "backlog") {
-            Dashboard(model: model).tint(Palette.accent)
+            Dashboard(model: model).environment(updates).tint(Palette.accent)
+                .task { updates.start() }
         }
         .defaultSize(width: 1060, height: 710)
         .windowResizability(.contentMinSize)
         .commands {
+            CommandGroup(after: .appInfo) { UpdatesMenuAction(updates: updates) }
             CommandGroup(replacing: .newItem) { NewTaskAction(model: model) }
         }
-        MenuBarExtra("Kuyruk", systemImage: "tray.2") { MenuActions(model: model) }
+        Window("Kuyruk Güncellemeleri", id: "updates") {
+            UpdateControls(updates: updates, sending: model.busy).padding(22).frame(width: 415)
+        }
+        .windowResizability(.contentSize)
+        MenuBarExtra {
+            MenuActions(model: model, updates: updates)
+        } label: {
+            Image(nsImage: KuyrukMark.menu).accessibilityLabel("Kuyruk")
+        }
     }
 }
 
@@ -45,6 +56,7 @@ struct NewTaskAction: View {
 }
 private struct MenuActions: View {
     let model: AppModel
+    let updates: AppUpdates
     @Environment(\.openWindow) private var openWindow
     var body: some View {
         Button("Kuyruk’u aç") { openWindow(id: "backlog"); NSApp.activate() }
@@ -54,6 +66,7 @@ private struct MenuActions: View {
         Button(model.state.automatic ? "Kuyruğu duraklat" : "Kuyruğu başlat") { model.setAuto(!model.state.automatic) }
             .disabled(model.storageProblem != nil || model.state.head?.phase == .review)
         Divider()
+        UpdatesMenuAction(updates: updates)
         Button("Kuyruk’tan çık") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }
@@ -76,4 +89,20 @@ extension Destination {
     var tint: Color {
         switch self { case .codex: .indigo; case .chat: Palette.accent; case .work: .orange }
     }
+}
+
+enum KuyrukMark {
+    @MainActor static let tail = Bundle.main.url(forResource: "KuyrukTail", withExtension: "png")
+        .flatMap { NSImage(contentsOf: $0) } ?? NSImage(systemSymbolName: "list.bullet", accessibilityDescription: "Kuyruk")!
+
+    @MainActor static let menu: NSImage = {
+        let original = tail
+        let result = NSImage(size: NSSize(width: 19, height: 19), flipped: false) { bounds in
+            original.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1)
+            return true
+        }
+        result.isTemplate = true
+        result.accessibilityDescription = "Kuyruk"
+        return result
+    }()
 }

@@ -3,7 +3,15 @@ import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
 
-let destination = URL(fileURLWithPath: CommandLine.arguments[1])
+guard CommandLine.arguments.count == 3 else {
+    fatalError("Kullanım: swift draw-icon.swift KuyrukTail.png KuyrukTail.icns")
+}
+let artwork = URL(fileURLWithPath: CommandLine.arguments[1])
+let destination = URL(fileURLWithPath: CommandLine.arguments[2])
+guard let source = CGImageSourceCreateWithURL(artwork as CFURL, nil),
+      let tail = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+    fatalError("Kuyruk simgesinin kaynak resmi okunamadı.")
+}
 let rgb = CGColorSpaceCreateDeviceRGB()
 func color(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
     CGColor(red: r, green: g, blue: b, alpha: a)
@@ -20,15 +28,8 @@ func draw(_ size: Int) -> Data {
     ctx.addPath(tile); ctx.clip()
     let gradient = CGGradient(colorsSpace: rgb, colors: [color(0.19, 0.37, 0.34), color(0.065, 0.14, 0.16)] as CFArray, locations: [0, 1])!
     ctx.drawLinearGradient(gradient, start: CGPoint(x: 140, y: 970), end: CGPoint(x: 810, y: 105), options: [])
-    ctx.setLineCap(.round); ctx.setLineJoin(.round); ctx.setLineWidth(39)
-    for (y, alpha) in [(335.0, 0.48), (464.0, 0.78), (593.0, 1.0)] {
-        ctx.setStrokeColor(color(0.73, 0.93, 0.81, alpha))
-        ctx.move(to: CGPoint(x: 273, y: y + 44)); ctx.addLine(to: CGPoint(x: 512, y: y - 43))
-        ctx.addLine(to: CGPoint(x: 751, y: y + 44)); ctx.strokePath()
-    }
-    ctx.setStrokeColor(color(0.73, 0.93, 0.81))
-    ctx.move(to: CGPoint(x: 273, y: 637)); ctx.addLine(to: CGPoint(x: 512, y: 728))
-    ctx.addLine(to: CGPoint(x: 751, y: 637)); ctx.strokePath()
+    ctx.interpolationQuality = .high
+    ctx.draw(tail, in: CGRect(x: 78, y: 78, width: 868, height: 868))
     let bytes = NSMutableData()
     let target = CGImageDestinationCreateWithData(bytes, UTType.png.identifier as CFString, 1, nil)!
     CGImageDestinationAddImage(target, ctx.makeImage()!, nil)

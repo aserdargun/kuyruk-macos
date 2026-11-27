@@ -34,7 +34,7 @@ enum CodexAccount {
             data.append(10)
             try input.fileHandleForWriting.write(contentsOf: data)
         }
-        try send(["method": "initialize", "id": 1, "params": ["clientInfo": ["name": "kuyruk", "title": "Kuyruk", "version": "1.2.0"]]])
+        try send(["method": "initialize", "id": 1, "params": ["clientInfo": ["name": "kuyruk", "title": "Kuyruk", "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.0"]]])
         var buffer = Data()
         let fd = output.fileHandleForReading.fileDescriptor
         let deadline = ProcessInfo.processInfo.systemUptime + 9

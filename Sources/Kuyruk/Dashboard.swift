@@ -17,6 +17,8 @@ enum Page: Hashable {
 
 struct Dashboard: View {
     @Bindable var model: AppModel
+    @Environment(AppUpdates.self) private var updates
+    @Environment(\.openWindow) private var openWindow
     @State private var page: Page = .queue(nil)
     @State private var project: UUID?
     @State private var category: UUID?
@@ -35,6 +37,13 @@ struct Dashboard: View {
                         .buttonStyle(.borderedProminent).controlSize(.large).disabled(model.storageProblem != nil)
                 }.padding(.horizontal, 25).padding(.vertical, 19)
                 Divider()
+                if let release = updates.availableVersion {
+                    HStack {
+                        Label("Kuyruk \(release) indirildi.", systemImage: "arrow.down.circle")
+                        Spacer()
+                        Button("Güncellemeyi aç…") { openWindow(id: "updates") }
+                    }.padding(.horizontal, 24).padding(.vertical, 8)
+                }
                 if let issue = model.storageProblem {
                     Label(issue, systemImage: "exclamationmark.triangle").padding(18).foregroundStyle(.red)
                 }
@@ -123,8 +132,8 @@ private struct Sidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
-                Image(systemName: "tray.2.fill").font(.system(size: 21)).foregroundStyle(Palette.ink)
-                    .frame(width: 36, height: 36).background(Palette.mint, in: RoundedRectangle(cornerRadius: 11))
+                Image(nsImage: KuyrukMark.tail).resizable().scaledToFit()
+                    .frame(width: 38, height: 38).accessibilityHidden(true)
                 Text("Kuyruk").font(.system(size: 27, weight: .bold, design: .rounded))
             }.padding(.bottom, 26).padding(.leading, 8)
             row(.queue(nil), "tray.full", count: model.state.items.filter { $0.phase != .sent }.count)
