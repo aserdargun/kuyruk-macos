@@ -47,7 +47,9 @@ def make_package(app, output):
         version = info["CFBundleShortVersionString"]
         if info["CFBundleIdentifier"] != "com.aserdargun.Sira" or not re.fullmatch(r"[0-9]{1,5}(?:\.[0-9]{1,5}){1,2}", version):
             raise SystemExit("Paket kimliği veya sürümü geçersiz.")
-        subprocess.run(["/usr/bin/lipo", "-verify_arch", "arm64", str(app / "Contents/MacOS/Kuyruk")], check=True)
+        architectures = subprocess.check_output(["/usr/bin/lipo", "-archs", str(app / "Contents/MacOS/Kuyruk")], text=True).split()
+        if "arm64" not in architectures:
+            raise SystemExit("Uygulamada Apple Silicon çalıştırılabilir dosyası bulunamadı.")
         props = stage / "components.plist"
         subprocess.run(["pkgbuild", "--analyze", "--root", str(root), str(props)], check=True)
         components = plistlib.loads(props.read_bytes())
